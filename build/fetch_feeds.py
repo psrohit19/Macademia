@@ -10,9 +10,10 @@ from concurrent.futures import ThreadPoolExecutor
 
 # key, display name, category, colour, youtube channel id or None, rss url or None
 # INCLUSION RULE (see PUBLISHERS.md). A source is listed only if ALL are true:
-#  1. It is an organisation, not a person: a newsroom, magazine, studio, broadcaster, research firm
-#     or institution with an editorial team of 3+ people. Brands built around one or two personalities are out.
-#  2. It publishes under editorial standards: a public masthead or team page, editors, corrections.
+#  1. It is a team, not a solo creator: a newsroom, magazine, studio, broadcaster, research firm or
+#     institution, OR an independent show/publication with 2+ regular hosts or writers plus production
+#     or research support (e.g. Acquired). One-person creator brands are out, even with staff.
+#  2. It works to professional standards: researched, sourced, edited content; a public team page.
 #  3. The feed is the organisation's own official channel (verified YouTube channel, own site RSS,
 #     official podcast feed, or the organisation's own Substack).
 #  4. It is active: 2+ years old and publishing at least weekly.
@@ -39,6 +40,7 @@ PUBLISHERS = [
     ("hardfork", "Hard Fork (NYT)", "Podcast", "#7A2E8E", None, "https://feeds.simplecast.com/l2i9YnTd", "podcast"),
     ("a16z", "The a16z Show", "Podcast", "#F26722", None, "https://feeds.simplecast.com/JGE3yC0V", "podcast"),
     ("vergecast", "The Vergecast", "Podcast", "#5200FF", None, "https://feeds.megaphone.fm/vergecast", "podcast"),
+    ("acquired", "Acquired", "Podcast", "#1C3D5A", None, "https://feeds.transistor.fm/acquired", "podcast"),
     # professional Substack newsletters
     ("thefp", "The Free Press", "Newsletter", "#1A1A1A", None, "https://www.thefp.com/feed", "newsletter"),
     ("semianalysis", "SemiAnalysis", "Newsletter", "#0B6E99", None, "https://newsletter.semianalysis.com/feed", "newsletter"),
