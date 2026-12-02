@@ -231,6 +231,17 @@ def main(out_path):
             if p[5]:
                 jobs.append(ex.submit(rss, p))
         items = [x for j in jobs for x in j.result()]
+    EN = re.compile(r"\b(the|a|an|of|to|in|and|for|on|is|with|how|why|what|at|from|by|after|new|this|you|we|are|was|will)\b", re.I)
+    JUNK = re.compile(r"live ?stream|24/7|commissioner|council meeting|board meeting|meeting \d|sermon|worship|church service|mass\b|prayer|horoscope|lottery|#short\b", re.I)
+    def ok(x):
+        t = x["title"]
+        letters = [c for c in t if c.isalpha()]
+        if letters and sum(1 for c in letters if ord(c) > 127 and not ("\u0900" <= c <= "\u097f")) / len(letters) > 0.15:
+            return False
+        if not any("\u0900" <= c <= "\u097f" for c in t) and not EN.search(t):
+            return False
+        return x["pub"] in CURATED or not JUNK.search(t)
+    items = [x for x in items if ok(x)]
     now = time.time()
     items = [x for x in items if x["ts"] > now - MAX_AGE_DAYS[x["kind"]] * 86400]
     vids = [x for x in items if x["kind"] == "video"]
@@ -239,9 +250,12 @@ def main(out_path):
     for x, c in zip(vids, codes):
         if c == "200":
             x["kind"] = "short"
-    pmap = {p[0]: p for p in PUBLISHERS}
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import tagger
+    mode = tagger.tag_all(items, {p[0]: p[2] for p in PUBLISHERS}, os.path.join(os.path.dirname(os.path.abspath(__file__)), "tag_cache.json"))
     for x in items:
-        tag(x, pmap[x["pub"]])
+        x["tags"] = list(dict.fromkeys(x["topics"] + x["subs"] + ([x["region"]] if x.get("region") else [])))
+    print("tagging:", mode)
     seen, uniq = set(), []
     for x in sorted(items, key=lambda x: -x["ts"]):
         if x["id"] in seen:

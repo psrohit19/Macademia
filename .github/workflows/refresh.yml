@@ -20,7 +20,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - uses: actions/cache@v4
+        with:
+          path: build/tag_cache.json
+          key: tags-${{ github.run_id }}
+          restore-keys: tags-
       - name: Build site
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
           mkdir -p _site
           cp index.html manifest.webmanifest sw.js icon.svg icon-192.png icon-512.png _site/
