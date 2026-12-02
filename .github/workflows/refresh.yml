@@ -24,6 +24,7 @@ jobs:
         run: |
           mkdir -p _site
           cp index.html manifest.webmanifest sw.js icon.svg icon-192.png icon-512.png _site/
+          python3 build/catalog.py build/catalog.json || true
           python3 build/fetch_feeds.py _site/feed.json || cp feed.json _site/feed.json
       - uses: actions/upload-pages-artifact@v3
         with:

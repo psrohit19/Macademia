@@ -46,8 +46,24 @@ PUBLISHERS = [
     ("semianalysis", "SemiAnalysis", "Newsletter", "#0B6E99", None, "https://newsletter.semianalysis.com/feed", "newsletter"),
 ]
 PUBLISHERS = [p if len(p) == 7 else p + ("article",) for p in PUBLISHERS]
+CURATED = {p[0] for p in PUBLISHERS}
+PRIOR = {}
+
+
+def load_catalog(path):
+    """Add the auto-built catalogue (build/catalog.py) to the curated list."""
+    import os
+    if not os.path.exists(path):
+        return
+    known = {p[4] for p in PUBLISHERS if p[4]} | {p[5] for p in PUBLISHERS if p[5]}
+    for c in json.load(open(path)):
+        if (c.get("yt") and c["yt"] in known) or (c.get("rss") and c["rss"] in known):
+            continue
+        PUBLISHERS.append((c["key"], c["name"], c["cat"], c["color"], c.get("yt"), c.get("rss"), c.get("kind", "article")))
+        r = c.get("rank") or 0
+        PRIOR[c["key"]] = 1.3 if r >= 1e6 else 1.1 if r >= 1e5 else (1.15 if c.get("src") == "apple" else 0.9 if not r else 0.85)
 PER_SOURCE = 10
-MAX_AGE_DAYS = {"article": 4, "video": 10, "short": 10, "podcast": 21, "newsletter": 21}
+MAX_AGE_DAYS = {"article": 3, "video": 7, "short": 7, "podcast": 45, "newsletter": 30}
 CAP = {"article": 10, "podcast": 3, "newsletter": 3}
 NS = {"a": "http://www.w3.org/2005/Atom", "yt": "http://www.youtube.com/xml/schemas/2015",
       "media": "http://search.yahoo.com/mrss/"}
@@ -119,7 +135,7 @@ def status(url):
     return r.stdout.strip()
 
 
-def clean(t, n=400):
+def clean(t, n=300):
     t = html.unescape(re.sub(r"<[^>]+>", " ", t or ""))
     t = re.sub(r"\s+", " ", t).strip()
     return t[:n]
@@ -153,7 +169,7 @@ def youtube(p):
         root = ET.fromstring(get(f"https://www.youtube.com/feeds/videos.xml?channel_id={cid}"))
     except Exception:
         return out
-    for e in root.findall("a:entry", NS)[:PER_SOURCE]:
+    for e in root.findall("a:entry", NS)[:(PER_SOURCE if key in CURATED else 3)]:
         vid = e.findtext("yt:videoId", "", NS)
         title = e.findtext("a:title", "", NS)
         if "paid content" in title.lower():
@@ -176,7 +192,7 @@ def rss(p):
     except Exception:
         return out
     items = root.findall(".//item") or root.findall("a:entry", NS)
-    for i, it in enumerate(items[:CAP[kind]]):
+    for i, it in enumerate(items[:(CAP[kind] if key in CURATED else (2 if kind == "podcast" else 3))]):
         title = it.findtext("title") or it.findtext("a:title", "", NS)
         link = (it.findtext("link") or "").strip()
         if not link:
@@ -204,8 +220,11 @@ def rss(p):
 
 
 def main(out_path):
+    import os
+    load_catalog(os.path.join(os.path.dirname(os.path.abspath(__file__)), "catalog.json"))
+    print("sources:", len(PUBLISHERS))
     jobs = []
-    with ThreadPoolExecutor(12) as ex:
+    with ThreadPoolExecutor(32) as ex:
         for p in PUBLISHERS:
             if p[4]:
                 jobs.append(ex.submit(youtube, p))
@@ -215,7 +234,7 @@ def main(out_path):
     now = time.time()
     items = [x for x in items if x["ts"] > now - MAX_AGE_DAYS[x["kind"]] * 86400]
     vids = [x for x in items if x["kind"] == "video"]
-    with ThreadPoolExecutor(16) as ex:
+    with ThreadPoolExecutor(32) as ex:
         codes = list(ex.map(lambda x: status("https://www.youtube.com/shorts/" + x["vid"]), vids))
     for x, c in zip(vids, codes):
         if c == "200":
@@ -228,8 +247,9 @@ def main(out_path):
         if x["id"] in seen:
             continue
         seen.add(x["id"]); uniq.append(x)
-    pubs = {k: {"name": n, "cat": c, "color": col}
-            for k, n, c, col, cid, u, kd in PUBLISHERS}
+    used = {x["pub"] for x in uniq}
+    pubs = {k: {"name": n, "cat": c, "color": col, "q": 1.6 if k in CURATED else PRIOR.get(k, 1), **({"cur": 1} if k in CURATED else {})}
+            for k, n, c, col, cid, u, kd in PUBLISHERS if k in used}
     data = {"updated": int(time.time()), "publishers": pubs, "items": uniq}
     with open(out_path, "w") as f:
         json.dump(data, f, ensure_ascii=False, separators=(",", ":"))

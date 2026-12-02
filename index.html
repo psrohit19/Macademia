@@ -112,7 +112,7 @@ header.away{transform:translateY(-100%)}
 .back{height:44px;border:0;background:none;font-weight:700;display:flex;align-items:center;gap:4px;padding:0 12px 0 8px}
 nav.bottom{position:fixed;left:0;right:0;bottom:0;z-index:12;background:rgba(255,255,255,.97);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 nav.bottom .wrap{display:flex;justify-content:space-around}
-nav.bottom button{width:80px;height:var(--navh);border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:700;color:var(--mut)}
+nav.bottom button{width:72px;height:var(--navh);border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:700;color:var(--mut)}
 nav.bottom button.on{color:var(--purple)}
 .mini{position:fixed;left:0;right:0;bottom:calc(var(--navh) + env(safe-area-inset-bottom));z-index:11;padding:0 8px 8px}
 .mini .in{max-width:584px;margin:0 auto;background:#1B1530;color:#fff;border-radius:16px;padding:8px 8px 8px 12px;display:flex;align-items:center;gap:10px;box-shadow:0 10px 30px rgba(0,0,0,.25);position:relative;overflow:hidden}
@@ -130,6 +130,8 @@ nav.bottom button.on{color:var(--purple)}
 .rel button .av{width:32px;height:32px;font-size:11px}
 .rel b{font-size:14px;font-weight:600;line-height:1.3;display:block}
 .rel small{font-size:12px;color:var(--mut)}
+.rel .btn{background:var(--purple);color:#fff;border:0;border-radius:19px;justify-content:center;flex:none}
+.rel .btn.out{background:#fff;color:var(--ink);border:1.5px solid var(--line)}
 .field{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600}
 input,select{font:16px -apple-system,BlinkMacSystemFont,'Inter',system-ui,sans-serif}
 .field input,.field select,.composer input,.sbox input{height:46px;border-radius:23px;border:1.5px solid var(--line);padding:0 16px;background:#fff;color:var(--ink)}
@@ -279,7 +281,7 @@ const clamp=v=>Math.min(3,Math.max(.25,v||1));
 const HALF={article:18,video:36,short:36,podcast:120,newsletter:120};
 const subMatch=x=>{const s=prefs.subs[x.pub];if(!s)return false;if(s===true)return true;return (x.tags||[]).some(t=>s.includes(t))};
 function aff(x){const ts=x.tags||[];return (ts.length?Math.exp(ts.reduce((a,t)=>a+Math.log(clamp(prefs.w[t])),0)/ts.length):1)*clamp(prefs.pw[x.pub])}
-function score(x){const r=prefs.r[x.id];const rec=Math.pow(.5,(Date.now()/1000-x.ts)/3600/HALF[x.kind]);return aff(x)*(subMatch(x)?1.8:1)*(r==='up'?1.2:r==='diet'?.5:1)*(seen[x.id]?.6:1)*(.25+rec)}
+function score(x){const r=prefs.r[x.id];const rec=Math.pow(.5,(Date.now()/1000-x.ts)/3600/HALF[x.kind]);return aff(x)*(P(x.pub).q||1)*(subMatch(x)?1.8:1)*(r==='up'?1.2:r==='diet'?.5:1)*(seen[x.id]?.6:1)*(.25+rec)}
 function why(x){if(subMatch(x))return 'You follow '+sname(P(x.pub).name);const t=(x.tags||[]).filter(t=>clamp(prefs.w[t])>1.15);return t.length?'Because you like '+hashT(t.slice(0,2)):''}
 function react(x,kind,quiet){const prev=prefs.r[x.id];const apply=(k,inv)=>{const f=inv?1/FACT[k]:FACT[k];(x.tags||[]).forEach(t=>prefs.w[t]=(prefs.w[t]||1)*f);prefs.pw[x.pub]=(prefs.pw[x.pub]||1)*Math.sqrt(f)};
  if(prev)apply(prev,true);if(prev===kind)delete prefs.r[x.id];else{prefs.r[x.id]=kind;apply(kind,false)}persist();
@@ -288,8 +290,8 @@ function react(x,kind,quiet){const prev=prefs.r[x.id];const apply=(k,inv)=>{cons
 /* ---------- pieces ---------- */
 function chips(){const c=$('chips');if(view!=='feed'||chan){c.hidden=true;return}c.hidden=false;
  c.innerHTML=TABS.map(([k,l,col,d])=>`<button class="chip${tab===k?' on':''}" role="tab" aria-selected="${tab===k}" data-tab="${k}" style="${tab===k?'background:#101114':''}">${svg(d,15,tab===k?'#fff':col)}${l}</button>`).join('')}
-function stories(){const now=Date.now()/1000;const ks=Object.keys(D.publishers).sort((a,b)=>(prefs.subs[b]?1:0)-(prefs.subs[a]?1:0));
- return `<div class="stories" aria-label="Publishers">${ks.map(k=>{const fresh=D.items.some(x=>x.pub===k&&now-x.ts<6*3600&&!seen[x.id]);return `<button class="story" data-chan="${esc(k)}"><span class="ring${fresh?' new':''}">${av(k)}</span><span>${esc(sname(P(k).name).split(' ').slice(0,2).join(' '))}</span></button>`}).join('')}</div>`}
+function stories(){const now=Date.now()/1000;const cnt={};D.items.forEach(x=>cnt[x.pub]=(cnt[x.pub]||0)+1);const ks=Object.keys(D.publishers).sort((a,b)=>((prefs.subs[b]?4:0)+(P(b).cur?2:0)+(P(b).q||1))-((prefs.subs[a]?4:0)+(P(a).cur?2:0)+(P(a).q||1))||cnt[b]-cnt[a]).slice(0,24);
+ return `<div class="stories" aria-label="Publishers"><button class="story" data-view="explore"><span class="ring"><span class="av" style="background:#101114">${ic('plus',22,'#fff')}</span></span><span>Explore ${Object.keys(D.publishers).length}</span></button>${ks.map(k=>{const fresh=D.items.some(x=>x.pub===k&&now-x.ts<6*3600&&!seen[x.id]);return `<button class="story" data-chan="${esc(k)}"><span class="ring${fresh?' new':''}">${av(k)}</span><span>${esc(sname(P(k).name).split(' ').slice(0,2).join(' '))}</span></button>`}).join('')}</div>`}
 const thumb=v=>`https://i.ytimg.com/vi/${v}/hqdefault.jpg`;
 function mediaHTML(x){const k=KIND[x.kind],c=k[1],t0=(x.tags||[])[0];
  if((x.kind==='video')&&vidOk(x.vid))return `<div class="media yt" data-dbl="${esc(x.id)}">${BURST}<img src="${thumb(x.vid)}" alt="" loading="lazy" decoding="async"><button class="pbtn" data-playv="${esc(x.id)}" aria-label="Play video">${playI(c,26)}</button>${x.views?`<span class="chipv">${ic('eye',13,'#fff')}${kn(x.views)}</span>`:''}</div><p class="ttl">${esc(x.title)}</p>`;
@@ -346,11 +348,23 @@ function youHTML(){const sv=D.items.filter(x=>prefs.saved[x.id]);const subs=Obje
  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><button class="btn out" data-onb="1">Pick interests</button>${ws.length?'<button class="btn out" data-reset="1">Reset</button>':''}<button class="btn out" data-settings="1">${ic('key',16)}AI key</button></div></div>
  <h2 class="sec">${svg(D_.like,20,'#7B2FF7')}Following</h2>${subs.length?`<div class="rel" style="padding:0 16px 16px">${subs.map(([k,s])=>`<button data-chan="${esc(k)}">${av(k)}<span><b>${esc(P(k).name)}</b><small>${s===true?'Everything':s.map(t=>'#'+t).join(' ')}</small></span></button>`).join('')}</div>`:'<p class="note">Tap any publisher to follow.</p>'}
  <h2 class="sec">${svg(D_.save,20,'#7B2FF7')}Saved</h2>${sv.length?sv.map(card).join(''):'<p class="note">Nothing saved yet.</p>'}<p class="foot"></p>`}
+let exQ='',exCat='All',exN=60;
+function exploreHTML(){const cnt={};D.items.forEach(x=>cnt[x.pub]=(cnt[x.pub]||0)+1);
+ const group=c=>/Podcast/.test(c)?'Podcasts':/Newsletter/.test(c)?'Newsletters':/TV|Broadcaster/.test(c)?'TV & broadcasters':/Magazine/.test(c)?'Magazines':/Newspaper/.test(c)?'Newspapers':'News & video';
+ const cats=['All','Following','News & video','Newspapers','Magazines','TV & broadcasters','Podcasts','Newsletters'];
+ let ks=Object.keys(D.publishers);if(exCat==='Following')ks=ks.filter(k=>prefs.subs[k]);else if(exCat!=='All')ks=ks.filter(k=>group(P(k).cat)===exCat);
+ if(exQ)ks=ks.filter(k=>P(k).name.toLowerCase().includes(exQ.toLowerCase()));
+ ks.sort((a,b)=>((P(b).cur?2:0)+(P(b).q||1)+cnt[b]*.05)-((P(a).cur?2:0)+(P(a).q||1)+cnt[a]*.05));
+ const total=ks.length;ks=ks.slice(0,exN);
+ return `<div style="padding:16px 20px 6px"><h2 class="sec" style="margin:0 0 10px">${svg(D_.search,20,'#7B2FF7')}Explore publishers</h2><input id="exq" class="exq" type="search" placeholder="Search ${Object.keys(D.publishers).length} active publishers" value="${esc(exQ)}" aria-label="Search publishers" style="width:100%;height:46px;border-radius:23px;border:1.5px solid var(--line);padding:0 16px"></div>
+ <div class="chips" style="padding:8px 20px">${cats.map(c=>`<button class="chip${exCat===c?' on':''}" data-excat="${esc(c)}" style="${exCat===c?'background:#101114':''}">${esc(c)}</button>`).join('')}</div>
+ <div class="rel" style="padding:4px 20px 20px">${ks.map(k=>{const s=prefs.subs[k];return `<div style="display:flex;align-items:center;gap:10px"><button data-chan="${esc(k)}" style="flex:1;border:0;padding:8px 0">${av(k)}<span><b>${esc(P(k).name)}</b><small>${esc(P(k).cat)} · ${cnt[k]||0} new</small></span></button><button class="btn${s?' out':''}" data-suball="${esc(k)}" style="height:38px;padding:0 14px;font-size:14px">${s?ic('check',16):ic('plus',16,'#fff')}${s?'Following':'Follow'}</button></div>`}).join('')||'<p class="note" style="padding:0">No publishers match.</p>'}
+ ${total>exN?`<button class="btn out" data-exmore="1" style="align-self:center">Show more (${total-exN})</button>`:''}</div><p class="foot"></p>`}
 function msgsHTML(){return `<div class="empty">${svg('M9 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM3 20c.8-3 3.2-5 6-5s5.2 2 6 5M17 8a2.5 2.5 0 1 0 0 5M21 20c-.5-2.2-1.8-3.8-3.5-4.5',36,'#7B2FF7')}<p style="font-size:17px;color:var(--ink);font-weight:700;margin:10px 0 4px">Group chats are coming</p><p style="margin:0">Groups that fill themselves with posts you all care about, and learn from how the group reacts. They switch on once a free database is connected.</p></div>`}
-function nav(){$('nav').innerHTML=[['feed','Home','home'],['messages','Messages','chat'],['you','You','me']].map(([k,l,i])=>`<button data-view="${k}" class="${view===k?'on':''}" aria-current="${view===k?'page':'false'}">${ic(i,22)}${l}</button>`).join('')}
+function nav(){$('nav').innerHTML=[['feed','Home','home'],['explore','Explore','search'],['messages','Messages','chat'],['you','You','me']].map(([k,l,i])=>`<button data-view="${k}" class="${view===k?'on':''}" aria-current="${view===k?'page':'false'}">${ic(i,22)}${l}</button>`).join('')}
 function render(keepShown){if(!keepShown)shown=15;chips();nav();const m=$('main');if(!D.items.length)return;
  if(view==='feed'){buildOrder();m.innerHTML=(chan?chanHTML():feedHTML())+'<p class="foot">Every post comes from a verified publisher\'s official YouTube channel, site, podcast or Substack. Tags are automatic. AI answers can be wrong.</p>'}
- else m.innerHTML=view==='you'?youHTML():msgsHTML();observe()}
+ else m.innerHTML=view==='you'?youHTML():view==='explore'?exploreHTML():msgsHTML();observe()}
 
 /* ---------- observers: infinite scroll, seen, header ---------- */
 let moreIO=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)){shown+=15;const y=scrollY;render(true);scrollTo({top:y})}},{rootMargin:'800px'});
@@ -438,13 +452,15 @@ document.addEventListener('click',async e=>{const el=e.target.closest('button,[d
  const dblEl=e.target.closest('[data-dbl]');if(dblEl){const now=Date.now(),id=dblEl.dataset.dbl;if(lastTapId===id&&now-lastTap<320){e.preventDefault();e.stopPropagation();lastTap=0;const x=byId(id);if(x&&prefs.r[x.id]!=='up'){react(x,'up');const b=dblEl.querySelector('.burst');if(b){b.classList.remove('go');void b.offsetWidth;b.classList.add('go')}setTimeout(()=>refreshCard(x),800)}return}lastTap=now;lastTapId=id}
  if(el.tagName!=='BUTTON')return;
  if(d.view){view=d.view;chan=null;tagF=null;render();scrollTo({top:0})}
+ else if(d.excat){exCat=d.excat;exN=60;render()}
+ else if(d.exmore){exN+=60;const y=scrollY;render();scrollTo({top:y})}
  else if(d.home){view='feed';chan=null;tagF=null;tab='all';render();scrollTo({top:0,behavior:'smooth'})}
  else if(d.tab){tab=d.tab;tagF=null;render();scrollTo({top:0})}
  else if(d.tag!==undefined){tagF=d.tag||null;chan=null;view='feed';tab='all';hide('searchS');render();scrollTo({top:0})}
  else if(d.chan){chan={pub:d.chan,theme:null};view='feed';hide('viewS');hide('searchS');render();scrollTo({top:0})}
  else if(d.back){chan=null;render()}
  else if(d.ctheme){chan.theme=chan.theme===d.ctheme?null:d.ctheme;render()}
- else if(d.suball){const k=d.suball;if(prefs.subs[k]===true){delete prefs.subs[k];toast('Unfollowed')}else{prefs.subs[k]=true;toast('Following '+sname(P(k).name))}persist();render(true)}
+ else if(d.suball){const k=d.suball;if(prefs.subs[k]===true){delete prefs.subs[k];toast('Unfollowed')}else{prefs.subs[k]=true;toast('Following '+sname(P(k).name))}persist();if(view==='explore'){const y=scrollY;render();scrollTo({top:y})}else render(true)}
  else if(d.subtheme){const k=chan.pub,t=d.subtheme;let s=prefs.subs[k];if(s===true)s=[...new Set(D.items.filter(x=>x.pub===k).flatMap(x=>x.tags||[]))];s=Array.isArray(s)?s:[];const had=s.includes(t);s=had?s.filter(z=>z!==t):[...s,t];if(s.length)prefs.subs[k]=s;else delete prefs.subs[k];persist();render(true);toast(had?'Unfollowed #'+t:'Following #'+t+' from '+sname(P(k).name))}
  else if(d.react){const x=byId(d.id);if(x){react(x,d.react);refreshCard(x);if($('viewS').classList.contains('open'))el.closest('.bar').querySelectorAll('[data-react]').forEach(b=>b.classList.toggle('on',prefs.r[x.id]===b.dataset.react))}}
  else if(d.sreact){const x=byId(d.id);if(x){react(x,d.sreact);el.parentElement.querySelectorAll('[data-sreact]').forEach(b=>b.classList.toggle('on',prefs.r[x.id]===b.dataset.sreact))}}
@@ -474,6 +490,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('spW').classLi
  if(e.key==='j'||e.key==='k'){const cs=[...document.querySelectorAll('.card')];const y=scrollY+130;let i=cs.findIndex(c=>c.offsetTop>y-5);if(e.key==='k')i=Math.max(0,(i<0?cs.length:i)-2);if(i<0)return;scrollTo({top:cs[i].offsetTop-120,behavior:'smooth'})}
  if(e.key==='/'){e.preventDefault();show('searchS');searchRender('');$('q').focus()}});
 $('cf').addEventListener('submit',e=>{e.preventDefault();const v=$('ci').value.trim();if(!v)return;$('ci').value='';ask(v,v)});
+document.addEventListener('input',e=>{if(e.target.id==='exq'){exQ=e.target.value;exN=60;clearTimeout(window._exT);window._exT=setTimeout(()=>{const pos=e.target.selectionStart;render();const i=$('exq');if(i){i.focus();i.setSelectionRange(pos,pos)}},200)}});
 $('sf').addEventListener('submit',e=>{e.preventDefault();$('q').blur()});
 let qT=null;$('q').addEventListener('input',e=>{clearTimeout(qT);qT=setTimeout(()=>searchRender(e.target.value.trim()),150)});
 $('stF').addEventListener('submit',e=>{e.preventDefault();ai={key:$('stK').value.trim(),model:$('stM').value};LS('mc-ai',ai);hide('setS');toast(ai.key?'AI is on':'Key removed')});
