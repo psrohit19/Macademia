@@ -9,6 +9,14 @@ from datetime import datetime
 from concurrent.futures import ThreadPoolExecutor
 
 # key, display name, category, colour, youtube channel id or None, rss url or None
+# INCLUSION RULE (see PUBLISHERS.md). A source is listed only if ALL are true:
+#  1. It is an organisation, not a person: a newsroom, magazine, studio, broadcaster, research firm
+#     or institution with an editorial team of 3+ people. Brands built around one or two personalities are out.
+#  2. It publishes under editorial standards: a public masthead or team page, editors, corrections.
+#  3. The feed is the organisation's own official channel (verified YouTube channel, own site RSS,
+#     official podcast feed, or the organisation's own Substack).
+#  4. It is active: 2+ years old and publishing at least weekly.
+# Never: user-generated content, individual creators or influencers, personal newsletters, fan channels.
 PUBLISHERS = [
     ("natgeo", "National Geographic", "Nature", "#E8B10D", "UCpVm7bg6pXKo1Pr6k5kxG9A", None),
     ("topgear", "Top Gear", "Auto", "#111111", "UCjOl2AUblVmg2rA_cRgZkFg", None),
@@ -19,7 +27,6 @@ PUBLISHERS = [
     ("vox", "Vox", "Explainers", "#D4A900", "UCLXo7UDZvByw2ixzpQCufnA", None),
     ("bloomberg", "Bloomberg Television", "Markets", "#2800D7", "UCIALMKvObZNtJ6AmdCLP7Lg", None),
     ("economist", "The Economist", "World", "#E3120B", "UC0p5jTq6Xx_DosDFxVXnWaQ", None),
-    ("mkbhd", "Marques Brownlee", "Tech", "#D3121F", "UCBJycsmduvYEL83R_U4JriQ", None),
     ("aljazeera", "Al Jazeera English", "World", "#B8860B", "UCNye-wNBqNL5ZzHSJj3l8Bg", "https://www.aljazeera.com/xml/rss/all.xml"),
     ("verge", "The Verge", "Tech", "#5200FF", None, "https://www.theverge.com/rss/index.xml"),
     ("et", "The Economic Times", "Business", "#B0421E", None, "https://economictimes.indiatimes.com/rssfeedstopstories.cms"),
@@ -32,15 +39,9 @@ PUBLISHERS = [
     ("hardfork", "Hard Fork (NYT)", "Podcast", "#7A2E8E", None, "https://feeds.simplecast.com/l2i9YnTd", "podcast"),
     ("a16z", "The a16z Show", "Podcast", "#F26722", None, "https://feeds.simplecast.com/JGE3yC0V", "podcast"),
     ("vergecast", "The Vergecast", "Podcast", "#5200FF", None, "https://feeds.megaphone.fm/vergecast", "podcast"),
-    ("acquired", "Acquired", "Podcast", "#1C3D5A", None, "https://feeds.transistor.fm/acquired", "podcast"),
     # professional Substack newsletters
     ("thefp", "The Free Press", "Newsletter", "#1A1A1A", None, "https://www.thefp.com/feed", "newsletter"),
-    ("noahpinion", "Noahpinion", "Newsletter", "#3E6FB0", None, "https://www.noahpinion.blog/feed", "newsletter"),
-    ("lenny", "Lenny's Newsletter", "Newsletter", "#E9622B", None, "https://www.lennysnewsletter.com/feed", "newsletter"),
-    ("slowboring", "Slow Boring", "Newsletter", "#5C7A3D", None, "https://www.slowboring.com/feed", "newsletter"),
-    ("notboring", "Not Boring", "Newsletter", "#C2185B", None, "https://www.notboring.co/feed", "newsletter"),
     ("semianalysis", "SemiAnalysis", "Newsletter", "#0B6E99", None, "https://newsletter.semianalysis.com/feed", "newsletter"),
-    ("expview", "Exponential View", "Newsletter", "#6A1B9A", None, "https://www.exponentialview.co/feed", "newsletter"),
 ]
 PUBLISHERS = [p if len(p) == 7 else p + ("article",) for p in PUBLISHERS]
 PER_SOURCE = 10
